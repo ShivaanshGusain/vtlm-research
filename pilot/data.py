@@ -120,7 +120,8 @@ def main():
             fetch(BASE + name, root / name)
     seed = 1729
     # Smoke uses only the beginning of pilot calibration, never locked evaluation.
-    cal, replay, test = (2, 1, 2) if args.smoke else (64, 4, 200)
+    # Amendment 1 (before any outcome): 1,000 evaluation pairs; 200 gave about ±6-point intervals.
+    cal, replay, test = (2, 1, 2) if args.smoke else (64, 4, 1000)
     pairs = select(read_zip(root / FILES[0])["questions"],
                    read_zip(root / FILES[1])["annotations"], read_zip(root / FILES[2]),
                    cal + replay + test, seed)

@@ -104,3 +104,24 @@ class TestPilot(unittest.TestCase):
                                      xc.T @ (target-target.mean(0)))
             torch.testing.assert_close(w, ref)
             torch.testing.assert_close(b, target.mean(0)-x.mean(0) @ ref)
+
+    @torch.inference_mode()
+    def test_ridge_float32_with_large_offsets(self):
+        # Large, nearly constant dimensions (as in CLIP features) must not corrupt FP32 moments.
+        g = torch.Generator(device="cuda").manual_seed(1729)
+        x = torch.randn(400, 6, device="cuda", dtype=torch.float64, generator=g)
+        x[:, 0] += 3e3
+        y = torch.randn(2, 400, 3, device="cuda", dtype=torch.float64, generator=g) + 5e2
+        r = Ridge()
+        for chunk in range(0, 400, 64):
+            r.add(x[chunk:chunk+64].float(), y[:, chunk:chunk+64].float())
+        fits, penalty = r.solve(torch.float64)
+        xs = x.float().double()
+        ys = y.float().double()
+        xc = xs - xs.mean(0)
+        eye = torch.eye(6, dtype=xs.dtype, device=xs.device)
+        for layer, (w, b) in fits.items():
+            target = ys[layer-1]
+            ref = torch.linalg.solve(xc.T @ xc + penalty*eye, xc.T @ (target-target.mean(0)))
+            torch.testing.assert_close(w, ref, atol=1e-4, rtol=1e-3)
+            torch.testing.assert_close(b, target.mean(0)-xs.mean(0) @ ref, atol=1e-2, rtol=1e-4)

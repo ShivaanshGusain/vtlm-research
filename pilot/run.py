@@ -49,7 +49,7 @@ def run(args):
     data = json.loads(args.manifest.read_text())
     validate(data)
     sizes = tuple(len(data[k]) for k in ("calibration", "replay", "evaluation"))
-    if sizes != ((2, 1, 2) if data["smoke"] else (64, 4, 200)):
+    if sizes != ((2, 1, 2) if data["smoke"] else (64, 4, 1000)):
         raise ValueError("Unexpected split sizes")
     for key in ("calibration", "replay", "evaluation"):
         for pair in data[key]:

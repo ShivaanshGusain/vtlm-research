@@ -36,8 +36,11 @@ def relative(x, ref):
 
 def check_logits(native, replay, tolerance):
     delta = relative(replay, native)
+    top = native.float().topk(2).values
+    # Native top-1 minus top-2 logit: a near-zero margin explains an argmax flip from rounding.
     result = dict(relative=delta, max_abs=(native.float()-replay.float()).abs().max().item(),
-                  token=native.argmax().item(), replay_token=replay.argmax().item())
+                  token=native.argmax().item(), replay_token=replay.argmax().item(),
+                  native_margin=(top[0]-top[1]).item())
     if not delta <= tolerance or result["token"] != result["replay_token"]:
         raise RuntimeError(f"Replay divergence: {result}")
     return result
@@ -182,16 +185,24 @@ class Pilot:
 
 
 class Ridge:
-    """Streaming sufficient statistics. Preserve layer zero. No sample-sized cache."""
+    """Streaming sufficient statistics. Preserve layer zero. No sample-sized cache.
+
+    Moments are accumulated about a fixed reference (the first batch's means).
+    Centered statistics are shift-invariant, and the shift avoids FP32 cancellation
+    from large, nearly constant feature dimensions in raw-moment centering."""
     def __init__(self):
         self.n = 0
 
     def add(self, x, y):
         if not self.n:
+            self.cx = x.mean(0)
+            self.cy = y.mean(1)
             self.sx = x.new_zeros(x.size(1))
             self.sy = y.new_zeros(y.size(0), y.size(2))
             self.xx = x.new_zeros(x.size(1), x.size(1))
             self.xy = x.new_zeros(y.size(0), x.size(1), y.size(2))
+        x = x - self.cx
+        y = y - self.cy[:, None]
         self.n += len(x)
         self.sx += x.sum(0)
         self.sy += y.sum(1)
@@ -211,7 +222,8 @@ class Ridge:
         for i, xy in enumerate(self.xy):
             rhs = xy.double() - torch.outer(mean, self.sy[i].double())
             w = torch.cholesky_solve(rhs, chol)
-            bias = self.sy[i].double()/self.n - mean @ w
+            # Undo the reference shift: intercept uses the true feature and target means.
+            bias = (self.cy[i].double() + self.sy[i].double()/self.n) - (self.cx.double() + mean) @ w
             if not (w.isfinite().all() and bias.isfinite().all()):
                 raise ValueError("Invalid ridge solve")
             maps[i+1] = (w.to(dtype), bias.to(dtype))
