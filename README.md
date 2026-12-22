@@ -1,6 +1,8 @@
 # VTLM · Visual memory for a frozen language model
 
-Research workspace · 22 December 2026 · Mathematical review and study design
+Research workspace · 22 December 2026 · First measured-gap pilot
+
+**GX10 only** · [What to download and how to run](pilot/README.md) · [Locked pilot protocol](pilot/PROTOCOL.md)
 
 Can a shared mapper construct a visual KV prefix without a full visual decoder pass, while preserving the evidence needed for previously unseen questions?
 
@@ -13,4 +15,4 @@ Can a shared mapper construct a visual KV prefix without a full visual decoder p
 5. [Research report](report/Research-report.md) — changes, evidence status and future interpretation.
 6. [GX10 environment](environment/GX10.md) — NVIDIA 25.08-py3, Python 3.12 and uv constraints.
 
-The dated documents are internal, AI-assisted research notes. Render with a Markdown reader supporting LaTeX math. The existing uv starter files are unchanged. No experiment implementation or device results are included. The earlier material in the parent workspace is preserved separately.
+The dated documents are internal, AI-assisted research notes. Render with a Markdown reader supporting LaTeX math. The experiment entry point is in pilot/. The root main.py remains the original uv stub. No device results are included. The earlier material in the parent workspace is preserved separately.

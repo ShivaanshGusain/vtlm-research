@@ -6,5 +6,9 @@ dist/
 wheels/
 *.egg-info
 
+report/
+mathematics/
+proposal/
+
 # Virtual environments
 .venv

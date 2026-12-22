@@ -1,0 +1,15 @@
+# Additions to nvcr.io/nvidia/pytorch:25.08-py3, installed with uv --no-deps.
+# The image supplies torch, torchvision, numpy and standard HTTP dependencies.
+transformers==4.55.4
+huggingface-hub==0.34.4
+tokenizers==0.21.4
+safetensors==0.6.2
+sentencepiece==0.2.1
+protobuf==5.29.6
+Pillow==11.3.0
+regex==2025.7.34
+PyYAML==6.0.2
+tqdm==4.67.1
+filelock==3.19.1
+packaging==25.0
+fsspec==2025.7.0
